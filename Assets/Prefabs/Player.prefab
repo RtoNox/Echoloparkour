@@ -17,7 +17,7 @@ GameObject:
   - component: {fileID: 3525785469650370230}
   - component: {fileID: 1106418958302601106}
   - component: {fileID: 7984607344224033509}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Player
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -212,6 +212,16 @@ MonoBehaviour:
   minClimbHeight: 0.3
   climbDuration: 1
   climbKey: 32
+  pushCooldown: 3
+  pushRange: 1
+  pushConeAngle: 60
+  pushedPlayerDistance: 1
+  pusherRecoilDistance: 0.5
+  playerLayerMask:
+    serializedVersion: 2
+    m_Bits: 64
+  pushHitSFX: {fileID: 8300000, guid: 9cf884fb8edd4964fb4b1d61e264aa77, type: 3}
+  pushMissSFX: {fileID: 8300000, guid: 9304ec3b7fb38b044940a9de723db616, type: 3}
   groundCheckPoint: {fileID: 1507501260522658020}
   groundCheckDistance: 0.2
   groundCheckRadius: 0.28

@@ -47,6 +47,18 @@ public class PlayerController : NetworkBehaviour
     public float climbDuration = 0.35f;
     public KeyCode climbKey = KeyCode.Space;
 
+    [Header("Push Mechanic")]
+    public float pushCooldown = 3f;
+    public float pushRange = 1f;
+    public float pushRadius = 0.6f;
+    public float pushedPlayerDistance = 0.5f;
+    public float pusherRecoilDistance = 0.25f;
+    [Tooltip("How quickly push knockback and recoil decelerate. Higher = snappier, lower = longer slide.")]
+    public float externalForceDamping = 14f;
+    public LayerMask playerLayerMask = ~0;
+    private float nextPushTime = 3f;
+    private Vector3 externalVel;
+
     [Header("Ground Check (Raycast)")]
     public Transform groundCheckPoint;
     public float groundCheckDistance = 0.2f;
@@ -79,10 +91,10 @@ public class PlayerController : NetworkBehaviour
 
     [Header("Echolocation settings")]
     public GameObject Terrainscanner;
-    public float duration= 10;
-    public float size= 500;
-    public float cooldown= 3f;
-    private float nextScan=0f;
+    public float duration = 10;
+    public float size = 500;
+    public float cooldown = 3f;
+    private float nextScan = 0f;
 
     [Header("SFX")]
     [SerializeField] private AudioClip sonarSFX;
@@ -97,6 +109,8 @@ public class PlayerController : NetworkBehaviour
     private AudioSource fallLoopSource;
     [SerializeField] private AudioClip softLandingSFX;
     [SerializeField] private AudioClip hardLandingSFX;
+    [SerializeField] private AudioClip pushHitSFX;
+    [SerializeField] private AudioClip pushMissSFX;
 
     private AudioSource source;
 
@@ -116,7 +130,7 @@ public class PlayerController : NetworkBehaviour
 
     void Start()
     {
-        source=GetComponent<AudioSource>();
+        source = GetComponent<AudioSource>();
         controller = GetComponent<CharacterController>();
         if (SceneManager.GetActiveScene().name == "Lobby")
         {
@@ -132,18 +146,16 @@ public class PlayerController : NetworkBehaviour
 
     void Update()
     {
-
         if (!IsOwner)
             return;
 
         if (SceneManager.GetActiveScene().name != "SampleScene")
             return;
 
-        
-        if(Input.GetKeyDown(KeyCode.E) && Time.time >= nextScan)
+        if (Input.GetKeyDown(KeyCode.E) && Time.time >= nextScan)
         {
             SpawnScanner();
-            nextScan=Time.time + cooldown;
+            nextScan = Time.time + cooldown;
         }
 
         HandleMouseLook();
@@ -155,8 +167,10 @@ public class PlayerController : NetworkBehaviour
             return;
         }
 
+        HandlePushInput();
         CheckGrounded();
         HandleFallingSFX();
+        HandleExternalVelocity();
         HandleMovement();
 
         bool climbStarted = TryStartClimb();
@@ -166,10 +180,125 @@ public class PlayerController : NetworkBehaviour
 
         HandleScriptButtons();
     }
-    
+
     public override void OnNetworkSpawn()
     {
-        if (!IsOwner) Destroy(this);
+        if (!IsOwner)
+            enabled = false;
+    }
+
+    void HandlePushInput()
+    {
+        if (!Input.GetMouseButtonDown(0))
+            return;
+
+        if (Time.time < nextPushTime)
+            return;
+
+        nextPushTime = Time.time + pushCooldown;
+
+        Vector3 pushOrigin = playerCamera != null
+            ? playerCamera.transform.position
+            : transform.position + Vector3.up * (controller.height * 0.5f);
+
+        Vector3 pushDir = playerCamera != null
+            ? playerCamera.transform.forward
+            : transform.forward;
+
+        Vector3 horizontalPushDir = new Vector3(pushDir.x, 0f, pushDir.z);
+        if (horizontalPushDir.sqrMagnitude < 0.0001f)
+            horizontalPushDir = transform.forward;
+        horizontalPushDir.Normalize();
+
+        RaycastHit[] hits = Physics.SphereCastAll(
+            pushOrigin,
+            pushRadius,
+            pushDir,
+            pushRange,
+            playerLayerMask,
+            QueryTriggerInteraction.Ignore
+        );
+
+        PlayerController targetPlayer = null;
+        float closestDistance = float.MaxValue;
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.transform.root == transform.root)
+                continue;
+
+            PlayerController candidate = hit.collider.GetComponentInParent<PlayerController>();
+            if (candidate != null && candidate != this && hit.distance < closestDistance)
+            {
+                closestDistance = hit.distance;
+                targetPlayer = candidate;
+            }
+        }
+
+        if (targetPlayer != null)
+        {
+            RequestPushPlayerServerRpc(targetPlayer.NetworkObjectId, horizontalPushDir, pushedPlayerDistance);
+            ApplySmoothDisplacement(-horizontalPushDir * pusherRecoilDistance);
+
+            if (pushHitSFX != null)
+                SoundManager.instance.PlaySFX(pushHitSFX, transform, 1f);
+        }
+        else
+        {
+            if (pushMissSFX != null)
+                SoundManager.instance.PlaySFX(pushMissSFX, transform, 1f);
+        }
+    }
+
+    void HandleExternalVelocity()
+    {
+        if (externalVel.sqrMagnitude < 0.0001f)
+        {
+            externalVel = Vector3.zero;
+            return;
+        }
+
+        ApplyDisplacement(externalVel * Time.deltaTime);
+        externalVel *= Mathf.Exp(-externalForceDamping * Time.deltaTime);
+    }
+
+    [ServerRpc]
+    void RequestPushPlayerServerRpc(ulong targetNetworkObjectId, Vector3 direction, float distance)
+    {
+        if (!NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(targetNetworkObjectId, out NetworkObject targetNetObj))
+            return;
+
+        PlayerController targetController = targetNetObj.GetComponent<PlayerController>();
+        if (targetController == null)
+            return;
+
+        targetController.ReceivePushClientRpc(direction.normalized, distance);
+    }
+
+    [ClientRpc]
+    public void ReceivePushClientRpc(Vector3 direction, float distance)
+    {
+        if (!IsOwner)
+            return;
+
+        ApplySmoothDisplacement(direction * distance);
+    }
+
+    public void ApplySmoothDisplacement(Vector3 displacement)
+    {
+        externalVel += displacement * externalForceDamping;
+    }
+
+    public void ApplyDisplacement(Vector3 displacement)
+    {
+        if (controller != null && controller.enabled)
+        {
+            controller.Move(displacement);
+        }
+        else
+        {
+            transform.position += displacement;
+        }
     }
 
     void HandleMouseLook()
@@ -185,141 +314,138 @@ public class PlayerController : NetworkBehaviour
     }
 
     void CheckGrounded()
-{
-    bool previousGrounded = isGrounded;
-
-    Vector3 origin = groundCheckPoint != null ? groundCheckPoint.position : transform.position;
-    float dist = groundCheckDistance + 0.1f;
-
-    isGrounded = false;
-    groundObject = null;
-
-    RaycastHit[] hits = Physics.SphereCastAll(
-        origin,
-        groundCheckRadius,
-        Vector3.down,
-        dist,
-        ~0,
-        QueryTriggerInteraction.Ignore
-    );
-
-    foreach (var hit in hits)
     {
-        if (hit.collider.transform.IsChildOf(transform))
-            continue;
+        bool previousGrounded = isGrounded;
 
-        isGrounded = true;
-        groundObject = hit.collider.gameObject;
-        break;
+        Vector3 origin = groundCheckPoint != null ? groundCheckPoint.position : transform.position;
+        float dist = groundCheckDistance + 0.1f;
+
+        isGrounded = false;
+        groundObject = null;
+
+        RaycastHit[] hits = Physics.SphereCastAll(
+            origin,
+            groundCheckRadius,
+            Vector3.down,
+            dist,
+            ~0,
+            QueryTriggerInteraction.Ignore
+        );
+
+        foreach (var hit in hits)
+        {
+            if (hit.collider.transform.IsChildOf(transform))
+                continue;
+
+            isGrounded = true;
+            groundObject = hit.collider.gameObject;
+            break;
+        }
+
+        justLanded = !previousGrounded && isGrounded;
+
+        if (previousGrounded && !isGrounded)
+        {
+            airStartHeight = transform.position.y;
+            Debug.Log($"Started fall at {airStartHeight}");
+        }
+
+        if (isGrounded)
+            lastGroundedTime = Time.time;
     }
 
-    justLanded = !previousGrounded && isGrounded;
-
-    if (previousGrounded && !isGrounded)
+    private IEnumerator PlayHighFallSequence()
     {
-        airStartHeight = transform.position.y;
-        Debug.Log($"Started fall at {airStartHeight}");
-    }   
+        SoundManager.instance.PlaySFX(
+            FallingSFXs[0],
+            transform,
+            1f
+        );
 
-    if (isGrounded)
-        lastGroundedTime = Time.time;
-}
+        yield return new WaitForSeconds(FallingSFXs[0].length);
 
+        if (isGrounded)
+        {
+            fallingCoroutine = null;
+            yield break;
+        }
 
-private IEnumerator PlayHighFallSequence()
-{
-    SoundManager.instance.PlaySFX(
-        FallingSFXs[0],
-        transform,
-        1f
-    );
+        fallLoopSource = SoundManager.instance.PlayLoopingSFX(
+            FallingSFXs[1],
+            transform,
+            1f
+        );
 
-    yield return new WaitForSeconds(FallingSFXs[0].length);
-
-    if (isGrounded)
-    {
         fallingCoroutine = null;
-        yield break;
     }
 
-    fallLoopSource = SoundManager.instance.PlayLoopingSFX(
-        FallingSFXs[1],
-        transform,
-        1f
-    );
-
-    fallingCoroutine = null;
-}
-
-
-void HandleFallingSFX()
-{
-    float fallDistance = airStartHeight - transform.position.y;
-
-    if (!isGrounded)
+    void HandleFallingSFX()
     {
-        if (fallDistance >= highFallThreshold &&
-            fallingCoroutine == null &&
-            fallLoopSource == null)
+        float fallDistance = airStartHeight - transform.position.y;
+
+        if (!isGrounded)
         {
-            Debug.Log("Starting high fall sequence");
-
-            fallingCoroutine = StartCoroutine(
-                PlayHighFallSequence()
-            );
-        }
-        else if (fallDistance >= lowFallThreshold &&
-                 fallLoopSource == null &&
-                 fallingCoroutine == null)
-        {
-            Debug.Log("Starting low fall loop");
-
-            fallLoopSource = SoundManager.instance.PlayLoopingSFX(
-                FallingSFXs[1],
-                transform,
-                1f
-            );
-        }
-    }
-
-    else
-    {
-        // Just landed
-        if (justLanded)
-        {
-
-            if (fallDistance >= highFallThreshold)
+            if (fallDistance >= highFallThreshold &&
+                fallingCoroutine == null &&
+                fallLoopSource == null)
             {
-                SoundManager.instance.PlaySFX(
-                    hardLandingSFX,
-                    transform,
-                    1f
-            );
+                Debug.Log("Starting high fall sequence");
+
+                fallingCoroutine = StartCoroutine(
+                    PlayHighFallSequence()
+                );
             }
-            else if (fallDistance >= lowFallThreshold)
+            else if (fallDistance >= lowFallThreshold &&
+                     fallLoopSource == null &&
+                     fallingCoroutine == null)
             {
-                SoundManager.instance.PlaySFX(
-                    softLandingSFX,
+                Debug.Log("Starting low fall loop");
+
+                fallLoopSource = SoundManager.instance.PlayLoopingSFX(
+                    FallingSFXs[1],
                     transform,
                     1f
                 );
             }
         }
-
-        if (fallingCoroutine != null)
+        else
         {
-            StopCoroutine(fallingCoroutine);
-            fallingCoroutine = null;
-        }
+            // Just landed
+            if (justLanded)
+            {
+                if (fallDistance >= highFallThreshold)
+                {
+                    SoundManager.instance.PlaySFX(
+                        hardLandingSFX,
+                        transform,
+                        1f
+                    );
+                }
+                else if (fallDistance >= lowFallThreshold)
+                {
+                    SoundManager.instance.PlaySFX(
+                        softLandingSFX,
+                        transform,
+                        1f
+                    );
+                }
+            }
 
-        if (fallLoopSource != null)
-        {
-            fallLoopSource.Stop();
-            Destroy(fallLoopSource.gameObject);
-            fallLoopSource = null;
+            if (fallingCoroutine != null)
+            {
+                StopCoroutine(fallingCoroutine);
+                fallingCoroutine = null;
+            }
+
+            if (fallLoopSource != null)
+            {
+                fallLoopSource.Stop();
+                Destroy(fallLoopSource.gameObject);
+                fallLoopSource = null;
+            }
         }
     }
-}
+
     void HandleMovement()
     {
         float x = Input.GetAxisRaw("Horizontal");
@@ -396,11 +522,6 @@ void HandleFallingSFX()
         controller.Move(new Vector3(0f, velocity.y, 0f) * Time.deltaTime);
     }
 
-    // LEDGE CLIMB / VAULT
-    // Returns true if a climb started this frame.
-    // Works on any object with a corner/edge whose top is within
-    // [minClimbHeight, maxClimbHeight] of the player's feet, as long
-    // as any part of the body front is facing it.
     bool TryStartClimb()
     {
         if (!Input.GetKeyDown(climbKey)) return false;
@@ -534,6 +655,7 @@ void HandleFallingSFX()
         climbTargetPos = landingCenter;
         velocity = Vector3.zero;
         currentHorizontalVel = Vector3.zero;
+        externalVel = Vector3.zero;
         controller.enabled = false;
 
         if (debugClimbRays)
@@ -624,12 +746,10 @@ void HandleFallingSFX()
         }
     }
 
-   
-
     void SpawnScanner()
     {
-        GameObject terrainScanner= Instantiate(Terrainscanner, gameObject.transform.position, Quaternion.identity) as GameObject;
-         SoundManager.instance.PlaySFX(sonarSFX, transform, 1f);
-        Destroy(terrainScanner, duration+1);
+        GameObject terrainScanner = Instantiate(Terrainscanner, gameObject.transform.position, Quaternion.identity) as GameObject;
+        SoundManager.instance.PlaySFX(sonarSFX, transform, 1f);
+        Destroy(terrainScanner, duration + 1);
     }
 }
