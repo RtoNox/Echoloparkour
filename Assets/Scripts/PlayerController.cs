@@ -137,8 +137,11 @@ public class PlayerController : NetworkBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        // Cursor.lockState = CursorLockMode.Locked;
-        // Cursor.visible = false;
+        else if (SceneManager.GetActiveScene().name == "SampleScene")
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
 
         if (playerCamera == null)
             playerCamera = GetComponentInChildren<Camera>();
@@ -151,6 +154,12 @@ public class PlayerController : NetworkBehaviour
 
         if (SceneManager.GetActiveScene().name != "SampleScene")
             return;
+        
+        if (Cursor.lockState != CursorLockMode.Locked || Cursor.visible)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
 
         if (Input.GetKeyDown(KeyCode.E) && Time.time >= nextScan)
         {

@@ -5480,7 +5480,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 42c0841a9f8362741800972a32ad5b6a, type: 2}
+  - {fileID: 2100000, guid: 05cff26ed58595f4196dd3629106a7c9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12435,7 +12435,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MenuManager
   menuPanel: {fileID: 1424729241}
-  lobbySceneName: Lobby
+  lobbySceneName: MainMenu
 --- !u!114 &1115186307
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13848,7 +13848,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 42c0841a9f8362741800972a32ad5b6a, type: 2}
+  - {fileID: 2100000, guid: 05cff26ed58595f4196dd3629106a7c9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14160,7 +14160,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 42c0841a9f8362741800972a32ad5b6a, type: 2}
+  - {fileID: 2100000, guid: 05cff26ed58595f4196dd3629106a7c9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -16585,7 +16585,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 42c0841a9f8362741800972a32ad5b6a, type: 2}
+  - {fileID: 2100000, guid: 05cff26ed58595f4196dd3629106a7c9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -17566,7 +17566,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!108 &1600618134
 Light:
   m_ObjectHideFlags: 0
@@ -19180,7 +19180,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 42c0841a9f8362741800972a32ad5b6a, type: 2}
+  - {fileID: 2100000, guid: 05cff26ed58595f4196dd3629106a7c9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
