@@ -165,6 +165,9 @@ public class PlayerController : NetworkBehaviour
         {
             SpawnScanner();
             nextScan = Time.time + cooldown;
+
+            if (CooldownUI.instance != null)
+            CooldownUI.instance.TriggerEcholocationCooldown();
         }
 
         HandleMouseLook();
@@ -205,6 +208,9 @@ public class PlayerController : NetworkBehaviour
             return;
 
         nextPushTime = Time.time + pushCooldown;
+
+        if (CooldownUI.instance != null)
+        CooldownUI.instance.TriggerPushCooldown();
 
         Vector3 pushOrigin = playerCamera != null
             ? playerCamera.transform.position

@@ -162,7 +162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
   GlobalObjectIdHash: 527090241
-  InScenePlacedSourceGlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 527090241
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -214,14 +214,13 @@ MonoBehaviour:
   climbKey: 32
   pushCooldown: 3
   pushRange: 1
-  pushConeAngle: 60
+  pushRadius: 0.6
   pushedPlayerDistance: 1
   pusherRecoilDistance: 0.5
+  externalForceDamping: 14
   playerLayerMask:
     serializedVersion: 2
     m_Bits: 64
-  pushHitSFX: {fileID: 8300000, guid: 9cf884fb8edd4964fb4b1d61e264aa77, type: 3}
-  pushMissSFX: {fileID: 8300000, guid: 9304ec3b7fb38b044940a9de723db616, type: 3}
   groundCheckPoint: {fileID: 1507501260522658020}
   groundCheckDistance: 0.2
   groundCheckRadius: 0.28
@@ -250,6 +249,8 @@ MonoBehaviour:
   lowFallThreshold: 0.5
   softLandingSFX: {fileID: 8300000, guid: b5508d3da8441ce44863b93d762e3517, type: 3}
   hardLandingSFX: {fileID: 8300000, guid: 29d6729479c12ca46aff861acfbf6b48, type: 3}
+  pushHitSFX: {fileID: 8300000, guid: 9cf884fb8edd4964fb4b1d61e264aa77, type: 3}
+  pushMissSFX: {fileID: 8300000, guid: 9304ec3b7fb38b044940a9de723db616, type: 3}
 --- !u!143 &1106418958302601106
 CharacterController:
   m_ObjectHideFlags: 0
@@ -509,7 +510,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0

@@ -23,6 +23,7 @@ public class LobbyUI : MonoBehaviour
     [Header("Profile")]
     [SerializeField] private TMP_InputField playerNameInput;
     [SerializeField] private Text savedNameText;
+    [SerializeField] private Text CurrentNameTextMainMenu;
 
     public MainMenuState currentState { get; private set; }
 
@@ -151,6 +152,9 @@ public class LobbyUI : MonoBehaviour
         if (savedNameText != null)
             savedNameText.text = "Player Name: " + playerName;
 
+        if (CurrentNameTextMainMenu != null)
+            CurrentNameTextMainMenu.text = playerName;
+
         Debug.Log(
             "Saved Player Name: " + playerName +
             " | Key: " + playerNameKey
@@ -178,6 +182,9 @@ public class LobbyUI : MonoBehaviour
 
         if (savedNameText != null)
             savedNameText.text = "Player Name: " + playerName;
+        
+        if (CurrentNameTextMainMenu != null)
+            CurrentNameTextMainMenu.text = playerName;
     }
 
     private string GetPlayerNameKey()
