@@ -1,10 +1,10 @@
+
 using System;
 using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 using Unity.Netcode;
 using UnityEngine.SceneManagement;
-
 
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : NetworkBehaviour
@@ -132,6 +132,7 @@ public class PlayerController : NetworkBehaviour
     {
         source = GetComponent<AudioSource>();
         controller = GetComponent<CharacterController>();
+
         if (SceneManager.GetActiveScene().name == "Lobby")
         {
             Cursor.lockState = CursorLockMode.None;
@@ -154,7 +155,12 @@ public class PlayerController : NetworkBehaviour
 
         if (SceneManager.GetActiveScene().name != "SampleScene")
             return;
-        
+
+        // Stop all gameplay input while pause menu is open.
+        if (MenuManager.IsPaused)
+            return;
+
+        // Lock cursor only when the pause menu is closed.
         if (Cursor.lockState != CursorLockMode.Locked || Cursor.visible)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -167,7 +173,7 @@ public class PlayerController : NetworkBehaviour
             nextScan = Time.time + cooldown;
 
             if (CooldownUI.instance != null)
-            CooldownUI.instance.TriggerEcholocationCooldown();
+                CooldownUI.instance.TriggerEcholocationCooldown();
         }
 
         HandleMouseLook();
@@ -210,7 +216,7 @@ public class PlayerController : NetworkBehaviour
         nextPushTime = Time.time + pushCooldown;
 
         if (CooldownUI.instance != null)
-        CooldownUI.instance.TriggerPushCooldown();
+            CooldownUI.instance.TriggerPushCooldown();
 
         Vector3 pushOrigin = playerCamera != null
             ? playerCamera.transform.position
@@ -491,14 +497,14 @@ public class PlayerController : NetworkBehaviour
             if (footstepTimer <= 0f)
             {
                 SoundManager.instance.PlayRandomSFX(
-                footstepSFXs,
-                transform,
-                0.5f
+                    footstepSFXs,
+                    transform,
+                    0.5f
                 );
 
                 footstepTimer = Input.GetKey(KeyCode.LeftShift)
-                ? 0.3f    // sprint
-                : 0.5f;   // walk
+                    ? 0.3f
+                    : 0.5f;
             }
         }
         else

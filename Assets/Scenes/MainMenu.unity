@@ -2870,7 +2870,7 @@ MonoBehaviour:
   menuUI: {fileID: 0}
   clickAnywhereText: {fileID: 529659583}
   firstDelay: 3
-  repeatDelay: 13
+  repeatDelay: 8
 --- !u!4 &1268732004
 Transform:
   m_ObjectHideFlags: 0

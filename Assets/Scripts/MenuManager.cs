@@ -1,45 +1,148 @@
+
+using System;
+using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using Unity.Netcode;
+using Unity.Services.Multiplayer;
+using UnityEngine.SceneManagement;
 
 public class MenuManager : MonoBehaviour
 {
-    [Header("Menu Panel")]
-    [SerializeField] private GameObject menuPanel;
+    [Header("Pause Menu")]
+    [SerializeField] private GameObject pausePanel;
+
+    [Header("Control Guide")]
+    [SerializeField] private GameObject controlGuidePanel;
 
     [Header("Scene Settings")]
-    [SerializeField] private string lobbySceneName = "NewLobby";
+    [SerializeField] private string mainMenuSceneName = "MainMenu";
 
-    private bool isMenuOpen = false;
+    public static bool IsPaused { get; private set; }
+
+    private bool isLeaving = false;
 
     private void Start()
     {
-        if (menuPanel != null)
-            menuPanel.SetActive(false);
+        IsPaused = false;
+
+        pausePanel.SetActive(false);
+        controlGuidePanel.SetActive(false);
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (Input.GetKeyDown(KeyCode.Escape) && !isLeaving)
         {
-            isMenuOpen = !isMenuOpen;
-            menuPanel.SetActive(isMenuOpen);
+            if (controlGuidePanel.activeSelf)
+            {
+                CloseControlGuide();
+            }
+            else if (IsPaused)
+            {
+                Resume();
+            }
+            else
+            {
+                Pause();
+            }
         }
     }
 
-    // ---------- RESUME ----------
-    public void ResumeGame()
+    public void Pause()
     {
-        isMenuOpen = false;
-        menuPanel.SetActive(false);
+        if (isLeaving) return;
+
+        IsPaused = true;
+        pausePanel.SetActive(true);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
-    // ---------- EXIT TO LOBBY ----------
-    public void ExitToLobby()
+    public void Resume()
     {
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            NetworkManager.Singleton.Shutdown();
+        IsPaused = false;
 
-        SceneManager.LoadScene(lobbySceneName);
+        pausePanel.SetActive(false);
+        controlGuidePanel.SetActive(false);
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    public void OpenControlGuide()
+    {
+        if (isLeaving) return;
+
+        pausePanel.SetActive(false);
+        controlGuidePanel.SetActive(true);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void CloseControlGuide()
+    {
+        controlGuidePanel.SetActive(false);
+        pausePanel.SetActive(true);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public async void Exit()
+    {
+        if (isLeaving) return;
+
+        isLeaving = true;
+        IsPaused = false;
+
+        await LeaveRoom();
+    }
+
+    private async Task LeaveRoom()
+    {
+        ISession currentSession = SharedSession.CurrentSession;
+
+        try
+        {
+            if (currentSession != null)
+            {
+                if (currentSession.IsHost)
+                    await currentSession.AsHost().DeleteAsync();
+                else
+                    await currentSession.LeaveAsync();
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("Failed to leave room.");
+            Debug.LogException(e);
+        }
+        finally
+        {
+            if (SharedSession.CurrentSession == currentSession)
+                SharedSession.CurrentSession = null;
+
+            NetworkManager nm = NetworkManager.Singleton;
+
+            if (nm != null && nm.IsListening)
+                nm.Shutdown();
+
+            Time.timeScale = 1f;
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            SceneManager.LoadScene(mainMenuSceneName);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        IsPaused = false;
     }
 }

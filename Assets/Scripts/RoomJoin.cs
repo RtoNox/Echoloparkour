@@ -6,7 +6,6 @@ using Unity.Services.Core;
 using Unity.Services.Authentication;
 using Unity.Services.Multiplayer;
 using UnityEngine.UI;
-using TMPro;
 
 #if UNITY_EDITOR
 using ParrelSync;
@@ -15,7 +14,7 @@ using ParrelSync;
 public class RoomJoin : MonoBehaviour
 {
     [Header("UI")]
-    [SerializeField] private TMP_InputField roomCodeInput;
+    [SerializeField] private InputField roomCodeInput;
     [SerializeField] private Text statusText;
     [SerializeField] private GameObject joinButton;
     [SerializeField] private GameObject returnToMainMenuButton;
