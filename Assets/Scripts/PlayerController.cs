@@ -91,6 +91,7 @@ public class PlayerController : NetworkBehaviour
 
     [Header("Echolocation settings")]
     public GameObject Terrainscanner;
+    public GameObject Terrainscanner2;
     public float duration = 10;
     public float size = 500;
     public float cooldown = 3f;
@@ -772,5 +773,6 @@ public class PlayerController : NetworkBehaviour
         GameObject terrainScanner = Instantiate(Terrainscanner, gameObject.transform.position, Quaternion.identity) as GameObject;
         SoundManager.instance.PlaySFX(sonarSFX, transform, 1f);
         Destroy(terrainScanner, duration + 1);
+   
     }
 }

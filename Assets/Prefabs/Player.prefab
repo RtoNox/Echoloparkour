@@ -230,6 +230,8 @@ MonoBehaviour:
   buttons: []
   Terrainscanner: {fileID: 1344125283120414209, guid: 0f6792ed0bdbf0842b56592165f7791b,
     type: 3}
+  Terrainscanner2: {fileID: 7880194560923479865, guid: 410c776231da0da44aafa144f679de26,
+    type: 3}
   duration: 0.1
   size: 500
   cooldown: 3
