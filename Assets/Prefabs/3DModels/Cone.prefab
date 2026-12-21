@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 5028593332571146083}
   - component: {fileID: 1131446080178965575}
   - component: {fileID: 1720769909907299485}
-  m_Layer: 0
+  m_Layer: 1
   m_Name: Cone
   m_TagString: object
   m_Icon: {fileID: 0}

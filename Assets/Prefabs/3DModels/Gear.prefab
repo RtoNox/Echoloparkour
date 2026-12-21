@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6159465733598881227}
   - component: {fileID: 6786265155022775999}
   - component: {fileID: 1102501279612589901}
-  m_Layer: 0
+  m_Layer: 1
   m_Name: Gear
   m_TagString: object
   m_Icon: {fileID: 0}

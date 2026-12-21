@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 18297657736936596}
   - component: {fileID: 2220076387847174931}
   - component: {fileID: 6852584787416975333}
-  m_Layer: 0
+  m_Layer: 1
   m_Name: Pillar
   m_TagString: object
   m_Icon: {fileID: 0}
